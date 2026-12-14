@@ -17,7 +17,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.GhostSlots;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
 import net.minecraft.client.gui.screens.recipebook.SearchRecipeBookCategory;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.recipebook.PlaceRecipeHelper;
@@ -79,11 +78,10 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
     @Shadow
     private int xOffset;
 
-    @Shadow
+    //? if <26.4 {
+    /*@Shadow
     private int width;
-
-    @Shadow
-    private int height;
+    *///?}
 
     @Final
     @Shadow
@@ -96,10 +94,6 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
     @Shadow
     private RecipeBookPage recipeBookPage;
 
-    @Final
-    @Shadow
-    private List<RecipeBookTabButton> tabButtons;
-
     @Mutable
     @Final
     @Shadow
@@ -109,12 +103,25 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
     protected Minecraft minecraft;
 
     @Shadow
-    protected abstract void setVisible(boolean visible);
+    public abstract void setVisible(boolean visible);
 
-    @Shadow
-    public abstract boolean isVisible();
+    @Unique
+    private boolean recipe_fallback$isVisible() {
+        return ((RecipeBookComponent<?>) (Object) this).isVisible();
+    }
 
-    @Shadow
+    //? if >=26.4 {
+    @Unique
+    private int getXOrigin() {
+        return ((RecipeBookComponent<?>) (Object) this).getX();
+    }
+
+    @Unique
+    private int getYOrigin() {
+        return ((RecipeBookComponent<?>) (Object) this).getY();
+    }
+    //?} else {
+    /*@Shadow
     private int getXOrigin() {
         throw new AssertionError();
     }
@@ -128,6 +135,7 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
     private boolean tryPlaceRecipe(RecipeCollection recipeCollection, RecipeDisplayId recipeId, boolean craftAll) {
         throw new AssertionError();
     }
+    *///?}
 
     @Shadow
     public abstract void fillGhostRecipe(RecipeDisplay display);
@@ -161,7 +169,10 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             int width,
             int height,
             Minecraft minecraft,
+            //? if <26.4 {
+            /*
             boolean widthTooNarrow,
+            *///?}
             CallbackInfo callbackInfo
     ) {
         if (RecipeFallbackConfig.shouldHideVanillaRecipeBook()
@@ -238,6 +249,19 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
         }
     }
 
+    //? if >=26.4 {
+    @ModifyArg(
+            method = "initVisuals",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;setPosition(II)V"),
+            index = 0
+    )
+    private int recipe_fallback$moveRecipeBookNextToCenteredGui(int x) {
+        return RecipeFallbackConfig.shouldPreventRecipeBookGuiShift() && !this.widthTooNarrow
+                ? x - recipe_fallback$unshiftedLayoutDelta
+                : x;
+    }
+    //?} else {
+    /*
     @Inject(method = "updateScreenPosition", at = @At("HEAD"), cancellable = true)
     private void recipe_fallback$keepRecipeBookScreensCentered(
             int width,
@@ -277,10 +301,11 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
 
         return x - recipe_fallback$unshiftedLayoutDelta;
     }
+    *///?}
 
     @Override
     public boolean recipe_fallback$mouseScrolled(double mouseX, double mouseY, double scrollY) {
-        if (!RecipeFallbackConfig.shouldEnableRecipeBookMouseWheelScroll() || !this.isVisible()) {
+        if (!RecipeFallbackConfig.shouldEnableRecipeBookMouseWheelScroll() || !this.recipe_fallback$isVisible()) {
             return false;
         }
 
@@ -291,6 +316,15 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
         return ((RecipeBookScrollHandler) this.recipeBookPage).recipe_fallback$mouseScrolled(mouseX, mouseY, scrollY);
     }
 
+    //? if >=26.4 {
+    @Inject(method = "tryPlaceRecipe", at = @At("RETURN"))
+    private void recipe_fallback$quickCraftRecipeSelection(CallbackInfo callbackInfo) {
+        if (RecipeFallbackConfig.shouldEnableQuickCraftShortcuts() && this.minecraft.hasControlDown()) {
+            this.recipe_fallback$quickMoveCraftingResult();
+        }
+    }
+    //?} else {
+    /*
     @Redirect(
             method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z",
             at = @At(
@@ -319,16 +353,22 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
 
         return placed;
     }
+    *///?}
 
     @Inject(method = "tryPlaceRecipe", at = @At("HEAD"))
     private void recipe_fallback$captureRecipeBookInsertAttempt(
             RecipeCollection recipeCollection,
             RecipeDisplayId recipeId,
             boolean craftAll,
+            //? if >=26.4 {
+            CallbackInfo callbackInfo
+            //?} else {
+            /*
             CallbackInfoReturnable<Boolean> callbackInfo
+            *///?}
     ) {
         this.recipe_fallback$trackInsertAttempt = RecipeFallbackConfig.shouldAutoCloseRecipeBookOnInsert()
-                && this.isVisible()
+                && this.recipe_fallback$isVisible()
                 && recipeCollection.isCraftable(recipeId);
         this.recipe_fallback$insertAttemptTrackedSlots = this.recipe_fallback$trackInsertAttempt
                 ? this.recipe_fallback$getTrackedSlotIndices()
@@ -343,7 +383,12 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             RecipeCollection recipeCollection,
             RecipeDisplayId recipeId,
             boolean craftAll,
+            //? if >=26.4 {
+            CallbackInfo callbackInfo
+            //?} else {
+            /*
             CallbackInfoReturnable<Boolean> callbackInfo
+            *///?}
     ) {
         if (!FallbackDisplayState.isFallbackDisplay(recipeId)
                 || this.book == null
@@ -359,7 +404,7 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             return;
         }
 
-        List<Integer> trackedSlots = RecipeFallbackConfig.shouldAutoCloseRecipeBookOnInsert() && this.isVisible()
+        List<Integer> trackedSlots = RecipeFallbackConfig.shouldAutoCloseRecipeBookOnInsert() && this.recipe_fallback$isVisible()
                 ? this.recipe_fallback$getTrackedSlotIndices()
                 : List.of();
         List<ItemStack> slotStacks = trackedSlots.isEmpty()
@@ -377,6 +422,11 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
         if (placed) {
             this.ghostSlots.clear();
             this.recipe_fallback$queueRecipeBookAutoCloseAfterLocalInsert(trackedSlots, slotStacks);
+            //? if >=26.4 {
+            if (RecipeFallbackConfig.shouldEnableQuickCraftShortcuts() && this.minecraft.hasControlDown()) {
+                this.recipe_fallback$quickMoveCraftingResult();
+            }
+            //?}
         } else {
             this.recipe_fallback$clearPendingInsertAutoClose();
             if (!this.recipe_fallback$hasRealInputItemsForFallbackDisplay(display)) {
@@ -384,7 +434,11 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             }
         }
 
-        callbackInfo.setReturnValue(true);
+        //? if >=26.4 {
+        callbackInfo.cancel();
+        //?} else {
+        /*callbackInfo.setReturnValue(true);
+        *///?}
     }
 
     @Inject(method = "tryPlaceRecipe", at = @At("RETURN"))
@@ -392,10 +446,18 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             RecipeCollection recipeCollection,
             RecipeDisplayId recipeId,
             boolean craftAll,
+            //? if >=26.4 {
+            CallbackInfo callbackInfo
+            //?} else {
+            /*
             CallbackInfoReturnable<Boolean> callbackInfo
+            *///?}
     ) {
-        if (!callbackInfo.getReturnValue()
-                || !this.recipe_fallback$trackInsertAttempt
+        if (
+                //? if <26.4 {
+                /*!callbackInfo.getReturnValue() ||
+                *///?}
+                !this.recipe_fallback$trackInsertAttempt
                 || this.recipe_fallback$insertAttemptTrackedSlots.isEmpty()
                 || this.recipe_fallback$insertAttemptSlotStacks.isEmpty()
                 || this.recipe_fallback$insertAttemptTrackedSlots.size() != this.recipe_fallback$insertAttemptSlotStacks.size()) {
@@ -421,10 +483,18 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             RecipeCollection recipeCollection,
             RecipeDisplayId recipeId,
             boolean craftAll,
+            //? if >=26.4 {
+            CallbackInfo callbackInfo
+            //?} else {
+            /*
             CallbackInfoReturnable<Boolean> callbackInfo
+            *///?}
     ) {
-        if (!callbackInfo.getReturnValue()
-                || recipeCollection.isCraftable(recipeId)
+        if (
+                //? if <26.4 {
+                /*!callbackInfo.getReturnValue() ||
+                *///?}
+                recipeCollection.isCraftable(recipeId)
                 || !FallbackDisplayState.isFallbackDisplay(recipeId)
                 || this.book == null
                 || this.minecraft == null
@@ -446,7 +516,7 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
             return;
         }
 
-        if (!this.isVisible()
+        if (!this.recipe_fallback$isVisible()
                 || this.minecraft == null
                 || this.minecraft.player == null
                 || this.minecraft.player.containerMenu != this.menu
@@ -851,7 +921,7 @@ abstract class RecipeBookComponentMixin<T extends RecipeBookMenu> implements Rec
     @Override
     public void recipe_fallback$closeForScreenClose() {
         this.recipe_fallback$clearPendingInsertAutoClose();
-        if (this.isVisible()) {
+        if (this.recipe_fallback$isVisible()) {
             this.setVisible(false);
         }
     }

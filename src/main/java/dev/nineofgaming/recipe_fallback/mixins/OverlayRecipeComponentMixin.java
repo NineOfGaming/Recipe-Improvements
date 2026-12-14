@@ -18,27 +18,43 @@ import java.util.List;
 
 @Mixin(OverlayRecipeComponent.class)
 abstract class OverlayRecipeComponentMixin {
+    //? if <26.4 {
+    /*
     @Shadow
     private boolean isVisible;
+    *///?}
 
     @Final
     @Shadow
     private List<?> recipeButtons;
 
-    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    //? if >=26.4 {
+    @Inject(method = "extractWidgetRenderState", at = @At("RETURN"))
+    //?} else {
+    /*@Inject(method = "extractRenderState", at = @At("RETURN"))
+    *///?}
     private void recipe_fallback$renderFallbackTooltip(
             GuiGraphicsExtractor guiGraphics,
+            //? if <26.4 {
+            /*
             int mouseX,
             int mouseY,
             float partialTick,
+            *///?}
             CallbackInfo callbackInfo
     ) {
-        if (!this.isVisible) {
+        //? if >=26.4 {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        if (!((OverlayRecipeComponent) (Object) this).isVisible()) {
+        //?} else {
+        /*if (!this.isVisible) {
+        *///?}
             return;
         }
 
         for (Object recipeButton : this.recipeButtons) {
-            if (!(recipeButton instanceof AbstractWidget widget) || !widget.isHoveredOrFocused()) {
+            if (!(recipeButton instanceof AbstractWidget widget) || !(widget.isHovered() || widget.isFocused())) {
                 continue;
             }
 

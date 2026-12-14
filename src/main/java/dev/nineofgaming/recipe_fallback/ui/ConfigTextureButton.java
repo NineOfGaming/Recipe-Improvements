@@ -2,7 +2,11 @@ package dev.nineofgaming.recipe_fallback.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
+//? if >=26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -21,19 +25,27 @@ public final class ConfigTextureButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor guiGraphics
+                                  //? if <26.4 {
+                                  /*, int mouseX, int mouseY, float partialTick
+                                  *///?}
+    ) {
         guiGraphics.fill(
                 this.getX(),
                 this.getY(),
                 this.getRight(),
                 this.getBottom(),
-                this.isHoveredOrFocused() ? HOVER_BACKGROUND_COLOR : IDLE_BACKGROUND_COLOR
+                (this.isHovered() || this.isFocused()) ? HOVER_BACKGROUND_COLOR : IDLE_BACKGROUND_COLOR
         );
 
         int iconX = this.getX() + (this.getWidth() - ICON_SIZE) / 2;
         int iconY = this.getY() + (this.getHeight() - ICON_SIZE) / 2;
         guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                //? if >=26.4 {
+                GuiPipeline.TEXTURED,
+                //?} else {
+                /*RenderPipelines.GUI_TEXTURED,
+                *///?}
                 TEXTURE,
                 iconX,
                 iconY,
@@ -45,8 +57,21 @@ public final class ConfigTextureButton extends Button {
                 TEXTURE_SIZE
         );
 
-        if (this.isHoveredOrFocused()) {
+        if (this.isHovered() || this.isFocused()) {
             guiGraphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), 0xFFFFFFFF);
         }
+    }
+
+    public boolean isButtonVisible() {
+        return this.visible;
+    }
+
+    public void setButtonVisible(boolean visible) {
+        //? if >=26.4 {
+        this.setVisible(visible);
+        //?} else {
+        /*
+        this.visible = visible;
+        *///?}
     }
 }

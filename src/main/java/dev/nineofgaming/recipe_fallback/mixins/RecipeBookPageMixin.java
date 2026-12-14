@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,7 +14,12 @@ import org.spongepowered.asm.mixin.Shadow;
 abstract class RecipeBookPageMixin implements RecipeBookScrollHandler {
     @Final
     @Shadow
+    //? if >=26.4 {
+    private RecipeBookComponent<?> parent;
+    //?} else {
+    /*
     private OverlayRecipeComponent overlay;
+    *///?}
 
     @Shadow
     private Minecraft minecraft;
@@ -30,7 +36,10 @@ abstract class RecipeBookPageMixin implements RecipeBookScrollHandler {
 
     @Override
     public boolean recipe_fallback$mouseScrolled(double mouseX, double mouseY, double scrollY) {
-        if (scrollY == 0.0D || this.totalPages <= 1 || this.overlay.isVisible()) {
+        //? if >=26.4 {
+        OverlayRecipeComponent overlay = ((RecipeBookComponentAccessor) this.parent).recipe_fallback$getOverlay();
+        //?}
+        if (scrollY == 0.0D || this.totalPages <= 1 || overlay.isVisible()) {
             return false;
         }
 

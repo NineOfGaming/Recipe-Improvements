@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -99,9 +100,12 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void recipe_fallback$updateConfigButtonBeforeRender(
             GuiGraphicsExtractor guiGraphics,
+            //? if <26.4 {
+            /*
             int mouseX,
             int mouseY,
             float partialTick,
+            *///?}
             CallbackInfo callbackInfo
     ) {
         this.recipe_fallback$updateConfigButtonState();
@@ -110,19 +114,28 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void recipe_fallback$renderConfigButtonOnTop(
             GuiGraphicsExtractor guiGraphics,
+            //? if <26.4 {
+            /*
             int mouseX,
             int mouseY,
             float partialTick,
+            *///?}
             CallbackInfo callbackInfo
     ) {
-        if (this.recipe_fallback$configButton == null || !this.recipe_fallback$configButton.visible) {
+        if (this.recipe_fallback$configButton == null || !this.recipe_fallback$configButton.isButtonVisible()) {
             return;
         }
 
         guiGraphics.nextStratum();
-        this.recipe_fallback$configButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        //? if >=26.4 {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        this.recipe_fallback$configButton.extractRenderState(guiGraphics);
+        //?} else {
+        /*this.recipe_fallback$configButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        *///?}
 
-        if (this.recipe_fallback$configButton.isHoveredOrFocused()) {
+        if (this.recipe_fallback$configButton.isHovered() || this.recipe_fallback$configButton.isFocused()) {
             guiGraphics.setTooltipForNextFrame(
                     Minecraft.getInstance().font,
                     Component.translatable("recipe_fallback.config.open_button.tooltip"),
@@ -139,7 +152,7 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
             CallbackInfoReturnable<Boolean> callbackInfo
     ) {
         this.recipe_fallback$updateConfigButtonState();
-        if (this.recipe_fallback$configButton == null || !this.recipe_fallback$configButton.visible) {
+        if (this.recipe_fallback$configButton == null || !this.recipe_fallback$configButton.isButtonVisible()) {
             return;
         }
 
@@ -158,12 +171,17 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
         ScreenAccessor screen = (ScreenAccessor) (Object) this;
 
         this.recipeBookComponent.toggleVisibility();
+        //? if >=26.4 {
+        ((AbstractRecipeBookScreen<?>) (Object) this).updateScreenPositions();
+        //?} else {
+        /*
         containerScreen.recipe_fallback$setLeftPos(
                 this.recipeBookComponent.updateScreenPosition(
                         screen.recipe_fallback$getWidth(),
                         containerScreen.recipe_fallback$getImageWidth()
                 )
         );
+        *///?}
 
         if (this.recipe_fallback$recipeBookButton != null) {
             ScreenPosition position = this.getRecipeBookButtonPosition();
@@ -173,6 +191,18 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
         this.onRecipeBookButtonClick();
     }
 
+    //? if >=26.4 {
+    @Redirect(
+            method = "updateScreenPositions",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;isVisible()Z")
+    )
+    private boolean recipe_fallback$keepRecipeBookScreensCentered(RecipeBookComponent<?> component) {
+        return component.isVisible()
+                && !RecipeFallbackConfig.shouldHideVanillaRecipeBook()
+                && !RecipeFallbackConfig.shouldPreventRecipeBookGuiShift();
+    }
+    //?}
+
     @Unique
     private void recipe_fallback$updateConfigButtonState() {
         if (this.recipe_fallback$configButton == null) {
@@ -181,18 +211,25 @@ abstract class AbstractRecipeBookScreenMixin implements RecipeBookAutoCloseHost 
 
         boolean visible = this.recipeBookComponent.isVisible()
                 && RecipeFallbackConfig.shouldShowRecipeBookConfigButton();
-        this.recipe_fallback$configButton.visible = visible;
+        this.recipe_fallback$configButton.setButtonVisible(visible);
         this.recipe_fallback$configButton.active = visible;
 
         if (!visible) {
             return;
         }
 
-        RecipeBookComponentAccessor recipeBookComponentAccessor =
+        //? if >=26.4 {
+        int xOrigin = this.recipeBookComponent.getX();
+        int yOrigin = this.recipeBookComponent.getY();
+        //?} else {
+        /*RecipeBookComponentAccessor recipeBookComponentAccessor =
                 (RecipeBookComponentAccessor) this.recipeBookComponent;
+        int xOrigin = recipeBookComponentAccessor.recipe_fallback$getXOrigin();
+        int yOrigin = recipeBookComponentAccessor.recipe_fallback$getYOrigin();
+        *///?}
         this.recipe_fallback$configButton.setPosition(
-                recipeBookComponentAccessor.recipe_fallback$getXOrigin() + recipe_fallback$configButtonLeftMargin,
-                recipeBookComponentAccessor.recipe_fallback$getYOrigin()
+                xOrigin + recipe_fallback$configButtonLeftMargin,
+                yOrigin
                         + RecipeBookComponent.IMAGE_HEIGHT
                         - recipe_fallback$configButtonSize
                         - recipe_fallback$configButtonBottomMargin

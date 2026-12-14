@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.16-SNAPSHOT"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
     `maven-publish`
 }
 
@@ -61,9 +61,9 @@ dependencies {
 loom {
     runs {
         named("client") {
-            configName = "Minecraft Client $targetMinecraftVersion"
-            appendProjectPathToConfigName.set(false)
-            runDir = "../../run"
+            displayName.set("Minecraft Client $targetMinecraftVersion")
+            appendProjectPathToDisplayName.set(false)
+            runDirectory.set(rootProject.layout.projectDirectory.dir("run"))
         }
     }
 }

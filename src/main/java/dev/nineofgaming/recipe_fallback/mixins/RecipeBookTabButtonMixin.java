@@ -7,7 +7,13 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
+//? if >=26.4 {
+import net.minecraft.client.gui.components.ItemTabButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+//?} else {
+/*import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
+*///?}
 import net.minecraft.client.gui.screens.recipebook.SearchRecipeBookCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.ExtendedRecipeBookCategory;
@@ -20,7 +26,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.lang.reflect.Method;
 
-@Mixin(RecipeBookTabButton.class)
+//? if >=26.4 {
+@Mixin(ItemTabButton.class)
+//?} else {
+/*@Mixin(RecipeBookTabButton.class)
+*///?}
 abstract class RecipeBookTabButtonMixin {
     @Unique
     private static final boolean recipe_fallback$rbipLoaded = FabricLoader.getInstance().isModLoaded("rbip");
@@ -32,30 +42,64 @@ abstract class RecipeBookTabButtonMixin {
     @Shadow
     private float animationTime;
 
-    @Shadow
+    //? if <26.4 {
+    /*@Shadow
     public abstract ExtendedRecipeBookCategory getCategory();
+    *///?}
 
-    @Inject(method = "extractContents", at = @At("HEAD"))
+    //? if >=26.4 {
+    @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
+    //?} else {
+    /*@Inject(method = "extractContents", at = @At("HEAD"))
+    *///?}
     private void recipe_fallback$disableRecipeBookTabAnimation(
             GuiGraphicsExtractor guiGraphics,
+            //? if <26.4 {
+            /*
             int mouseX,
             int mouseY,
             float partialTick,
+            *///?}
             CallbackInfo callbackInfo
     ) {
+        //? if >=26.4 {
+        if (!(((ItemTabButton) (Object) this).tab() instanceof RecipeBookComponent.TabInfo)) {
+            return;
+        }
+        //?}
         if (RecipeFallbackConfig.shouldDisableRecipeBookAnimations()) {
             this.animationTime = 0.0F;
         }
     }
 
-    @Inject(method = "extractContents", at = @At("TAIL"))
+    //? if >=26.4 {
+    @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
+    //?} else {
+    /*@Inject(method = "extractContents", at = @At("TAIL"))
+    *///?}
     private void recipe_fallback$showRecipeBookTabTooltip(
             GuiGraphicsExtractor guiGraphics,
+            //? if <26.4 {
+            /*
             int mouseX,
             int mouseY,
             float partialTick,
+            *///?}
             CallbackInfo callbackInfo
     ) {
+        //? if >=26.4 {
+        ItemTabButton button = (ItemTabButton) (Object) this;
+        if (!(button.tab() instanceof RecipeBookComponent.TabInfo tabInfo)) {
+            return;
+        }
+
+        Component tooltip = RecipeBookTabTooltipHelper.tooltip(tabInfo.category());
+        if (tooltip == null) {
+            tooltip = tabInfo.name();
+        }
+        button.setTooltip(RecipeFallbackConfig.shouldShowRecipeBookTabTooltips() ? Tooltip.create(tooltip, null) : null);
+        //?} else {
+        /*
         if (!RecipeFallbackConfig.shouldShowRecipeBookTabTooltips()) {
             return;
         }
@@ -75,6 +119,7 @@ abstract class RecipeBookTabButtonMixin {
         }
 
         guiGraphics.setTooltipForNextFrame(Minecraft.getInstance().font, tooltip, mouseX, mouseY);
+        *///?}
     }
 
     @Unique

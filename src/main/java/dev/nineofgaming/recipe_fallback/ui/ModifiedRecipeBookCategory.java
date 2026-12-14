@@ -36,6 +36,9 @@ public enum ModifiedRecipeBookCategory implements ExtendedRecipeBookCategory {
                 new ItemStack(this.primaryIcon),
                 Optional.of(new ItemStack(this.secondaryIcon)),
                 this
+                //? if >=26.4 {
+                , RecipeBookTabTooltipHelper.tooltip(this)
+                //?}
         );
     }
 
